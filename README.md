@@ -704,8 +704,7 @@ sub-second precision is preserved in the JSON report.
 - The auth file is updated with an atomic rename, so a crash cannot leave a
   half-written token file.
 - Depot paths and save paths are validated before any write. Absolute paths,
-  `..`, NUL bytes, device names and symlinks that escape the install are
-  rejected.
+  `..`, NUL bytes and symlinks in install paths are rejected.
 - Chunk sizes are bounded before allocation; compressed metadata is bounded
   before decompression.
 - The CLI runs no shell commands. It talks only to GOG endpoints over HTTPS.
