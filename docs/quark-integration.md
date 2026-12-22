@@ -114,7 +114,7 @@ done in either order.
 | Last stdout line is the save timestamp | Supported; exactly one number |
 | Conflict text contains `in conflict` | Supported on stderr; exit code remains `0` |
 | `save-clear DIR ID` | Supported; path is accepted and ignored, as in gogdl |
-| `--version` prints a bare semver | Supported (`0.1.0`) |
+| `--version` prints a bare semver | Supported (`0.1.1`) |
 
 ### Deliberate differences
 
@@ -146,7 +146,7 @@ gogdl-quarked-linux-x86_64.sha256
 ```
 
 The binary is static musl, ELF x86_64, and `--version` prints the bare package
-version. The release tag must match `Cargo.toml` (for example `v0.1.0`), because
+version. The release tag must match `Cargo.toml` (for example `v0.1.1`), because
 Quark compares the tag with the version output.
 
 ### 4.2 Change `src/providers/tools.rs`
@@ -202,7 +202,7 @@ save timestamp parser and install detection keep working.
 
 ```bash
 # Version contract
-"$TOOLS/gogdl" --version            # 0.1.0, one line
+"$TOOLS/gogdl" --version            # 0.1.1, one line
 # Info contract
 "$TOOLS/gogdl" --auth-config-path "$AUTH" info 1207658695 --platform windows | jq .folder_name
 # Save contract
