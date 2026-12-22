@@ -21,20 +21,40 @@ pub(crate) const MAX_MANIFEST: usize = 512 * 1024 * 1024;
 pub(crate) struct Http {
     client: Client,
     retries: u32,
+    local_redirects_only: bool,
 }
 
 impl Http {
-    pub(crate) fn new(user_agent: &str, timeout: Duration, retries: u32) -> Result<Self> {
+    pub(crate) fn new(
+        user_agent: &str,
+        timeout: Duration,
+        retries: u32,
+        local_redirects_only: bool,
+    ) -> Result<Self> {
+        let policy = if local_redirects_only {
+            reqwest::redirect::Policy::custom(|attempt| {
+                if !crate::test_endpoints::is_loopback_url(attempt.url()) {
+                    attempt.error(crate::test_endpoints::LOOPBACK_ONLY)
+                } else if attempt.previous().len() >= 5 {
+                    attempt.error("too many redirects")
+                } else {
+                    attempt.follow()
+                }
+            })
+        } else {
+            reqwest::redirect::Policy::limited(5)
+        };
         let client = Client::builder()
             .user_agent(user_agent)
             .timeout(timeout)
             .connect_timeout(timeout.min(Duration::from_secs(20)))
-            .redirect(reqwest::redirect::Policy::limited(5))
+            .redirect(policy)
             .build()
             .map_err(Error::Http)?;
         Ok(Self {
             client,
             retries: retries.min(8),
+            local_redirects_only,
         })
     }
 
@@ -64,6 +84,11 @@ impl Http {
                     return Ok(response);
                 }
                 Err(error) => {
+                    if self.local_redirects_only && error.is_redirect() {
+                        return Err(Error::Invalid(
+                            crate::test_endpoints::LOOPBACK_ONLY.to_string(),
+                        ));
+                    }
                     let transient = error.is_timeout()
                         || error.is_connect()
                         || error.is_request()

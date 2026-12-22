@@ -40,6 +40,7 @@ ecosystem. It is both:
 - [Security](#security)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
+- [Testing](#testing)
 - [Limitations](#limitations)
 - [License and credits](#license-and-credits)
 
@@ -699,6 +700,9 @@ sub-second precision is preserved in the JSON report.
 
 - HTTPS only by default, via rustls. Endpoint overrides are public for tests
   and self-hosted deployments; do not point them at an untrusted HTTP server.
+- `GOGDL_QUARKED_TEST_ENDPOINTS` is reserved for tests. It only accepts
+  loopback HTTP addresses and refuses every other address, and every redirect
+  to a non-local host, before reading a token or sending a request.
 - Tokens are written with mode `0600` and never printed. `auth --code` prints a
   confirmation or non-secret account metadata, never a token.
 - The auth file is updated with an atomic rename, so a crash cannot leave a
@@ -799,6 +803,12 @@ The release workflow is in `.github/workflows/release.yml`. It runs on a `v*`
 tag, checks that the tag matches the Cargo version, runs the tests, builds with
 `scripts/build-release.sh`, and publishes the binary and checksum.
 
+Design notes: [docs/superpowers/specs/2026-12-12-gogdl-quarked-design.md](docs/superpowers/specs/2026-12-12-gogdl-quarked-design.md).
+
+---
+
+## Testing
+
 The test suite uses local HTTP servers; no GOG account is needed:
 
 - `crates/gogdl-core/tests/auth.rs` — expired token refresh, refresh-token
@@ -807,9 +817,37 @@ The test suite uses local HTTP servers; no GOG account is needed:
   `.info`, resume, repair, unsafe depot paths;
 - `crates/gogdl-core/tests/saves.rs` — upload, download, conflict, clear,
   gzip/MD5 compatibility;
-- unit tests for metadata parsing, timestamps, path safety, playtime and rarity.
+- `crates/gogdl-cli/tests/test_endpoints.rs` — loopback-only endpoint checks on
+  the real `gogdl` binary: local addresses accepted, non-local addresses and
+  redirects refused, no request sent when the configuration is refused;
+- unit tests for metadata parsing, timestamps, path safety, playtime, rarity
+  and endpoint validation.
 
-Design notes: [docs/superpowers/specs/2026-12-12-gogdl-quarked-design.md](docs/superpowers/specs/2026-12-12-gogdl-quarked-design.md).
+### Test endpoint overrides
+
+`GOGDL_QUARKED_TEST_ENDPOINTS` is **reserved for tests**. It names a JSON file
+that replaces some or all GOG base addresses:
+
+```bash
+GOGDL_QUARKED_TEST_ENDPOINTS=/tmp/endpoints.json gogdl save-sync /saves 100 --ts 0
+```
+
+The object keys are the `Endpoints` field names: `auth`, `embed`, `api`,
+`content_system`, `cdn`, `cloud`, `gameplay` and `users`. Missing keys keep
+their production value. Only loopback HTTP addresses with an explicit port are
+accepted:
+
+```text
+http://127.0.0.1:<port>
+http://localhost:<port>
+http://[::1]:<port>
+```
+
+Any other address (HTTPS, a remote host, another scheme) stops `gogdl` with
+exit code 2 and the message
+`GOGDL_QUARKED_TEST_ENDPOINTS n'accepte que la boucle locale`, before it reads
+a token or sends a request. Redirects to non-local hosts are also refused.
+Quark's end-to-end GOG cloud test uses this variable with a local fake server.
 
 ---
 

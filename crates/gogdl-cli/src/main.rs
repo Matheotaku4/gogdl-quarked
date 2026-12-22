@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
     about = "GOG client for Linux, part of the Quark ecosystem",
     long_about = "Download Windows GOG games, synchronize cloud saves, read and unlock \
                   achievements, publish playtime and list the owned library. Linux x86_64 only.",
+    after_help = "Environment:\n  GOGDL_QUARKED_AUTH           Session file when --auth-config-path is absent.\n  GOGDL_QUARKED_TEST_ENDPOINTS Test only: JSON file of loopback endpoint overrides.",
     disable_version_flag = true,
     arg_required_else_help = false
 )]
@@ -382,17 +383,27 @@ fn main() {
         println!();
         return;
     }
-    if let Err(error) = run(cli) {
+    let mut options = GogOptions::default();
+    if let Some(path) = &cli.auth_config_path {
+        options.auth_path = path.clone();
+    }
+    // Test endpoints are validated before any client is built, so an invalid
+    // override exits with code 2 and never reads a token or sends a request.
+    if let Err(error) = gogdl_core::test_endpoints::apply_to_options(&mut options) {
+        eprintln!("error: {error}");
+        std::process::exit(2);
+    }
+    if let Err(error) = run(cli, options) {
         eprintln!("error: {error}");
         std::process::exit(1);
     }
 }
 
-fn run(mut cli: Cli) -> Result<()> {
+fn run(mut cli: Cli, options: GogOptions) -> Result<()> {
     let Some(command) = cli.command.take() else {
         return Ok(());
     };
-    let client = client(&cli)?;
+    let client = GogClient::with_options(options)?;
     match command {
         Command::Auth(args) => auth(&client, &cli, args),
         Command::Library => library(&client, &cli),
@@ -410,14 +421,6 @@ fn run(mut cli: Cli) -> Result<()> {
         Command::Achievements(args) => achievements(&client, &cli, args),
         Command::Playtime(args) => playtime(&client, &cli, args),
     }
-}
-
-fn client(cli: &Cli) -> Result<GogClient> {
-    let mut options = GogOptions::default();
-    if let Some(path) = &cli.auth_config_path {
-        options.auth_path = path.clone();
-    }
-    GogClient::with_options(options)
 }
 
 fn auth(client: &GogClient, cli: &Cli, args: AuthArgs) -> Result<()> {
