@@ -16,7 +16,7 @@ ecosystem. It is both:
 > plan to add one. Games themselves are the **Windows** builds and are meant to
 > run through Proton, Wine or another compatibility layer managed by Quark.
 
-> **Status:** 0.1.0. The download, verify, repair, cloud save, achievement,
+> **Status:** 0.1.1. The download, verify, repair, cloud save, achievement,
 > playtime and auth flows are covered by synthetic HTTP integration tests. Live
 > installs were checked with POSTAL 2 and Call of Juarez: Gunslinger. Cloud save
 > writes and achievement unlocks depend on GOG and are not part of CI. See
@@ -115,14 +115,14 @@ Download both files from the GitHub release, then:
 sha256sum -c gogdl-quarked-linux-x86_64.sha256
 install -Dm755 gogdl-quarked-linux-x86_64 ~/.local/bin/gogdl
 gogdl --version
-# 0.1.0
+# 0.1.1
 ```
 
 A release is published by pushing a tag that matches the Cargo version:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.1
+git push origin v0.1.1
 ```
 
 The `Release` workflow runs the tests, builds the musl binary and attaches the
@@ -249,7 +249,7 @@ Global options work before or after the subcommand:
 | `--auth-config-path <PATH>` | Use this gogdl-compatible auth JSON file |
 | `--json` | Emit machine-readable JSON where the command supports it |
 | `-q`, `--quiet` | Suppress informational messages on stderr |
-| `-v`, `--version` | Print the bare semantic version (`0.1.0`) |
+| `-v`, `--version` | Print the bare semantic version (`0.1.1`) |
 | `-h`, `--help` | Print help |
 
 Exit status: `0` on success (including a save conflict, which is a valid
