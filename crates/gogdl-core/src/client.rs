@@ -81,6 +81,9 @@ pub struct GogOptions {
     pub user_agent: String,
     /// Language used for metadata requests and the `X-Gog-Lc` header.
     pub locale: String,
+    /// Refuse redirects whose target is not a loopback HTTP endpoint.
+    /// Enabled with `GOGDL_QUARKED_TEST_ENDPOINTS`.
+    pub restrict_redirects_to_local: bool,
 }
 
 impl Default for GogOptions {
@@ -92,6 +95,7 @@ impl Default for GogOptions {
             retries: 4,
             user_agent: format!("gogdl-quarked/{}", env!("CARGO_PKG_VERSION")),
             locale: "en-US".to_string(),
+            restrict_redirects_to_local: false,
         }
     }
 }
@@ -170,7 +174,12 @@ impl GogClient {
 
     /// Client with explicit options.
     pub fn with_options(options: GogOptions) -> Result<Self> {
-        let http = Http::new(&options.user_agent, options.timeout, options.retries)?;
+        let http = Http::new(
+            &options.user_agent,
+            options.timeout,
+            options.retries,
+            options.restrict_redirects_to_local,
+        )?;
         let endpoints = options.endpoints.normalize();
         let auth = Auth::new(options.auth_path, http.clone(), endpoints.auth.clone());
         Ok(Self {

@@ -38,6 +38,7 @@ pub mod models;
 pub mod paths;
 pub mod playtime;
 pub mod saves;
+pub mod test_endpoints;
 
 mod http;
 
